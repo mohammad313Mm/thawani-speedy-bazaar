@@ -4,8 +4,8 @@ import { supabase } from "../integrations/supabase/client";
 import { retainedOrderCache } from "./order-deletion";
 import { useOrderDeletionRefresh } from "./use-order-deletion-refresh";
 
-/** Customer orders stay visible in «طلباتي» for 10 days — same window as the admin cleanup. */
-export const ORDER_RETENTION_MS = 10 * 24 * 60 * 60 * 1000;
+/** Customer orders stay visible in «طلباتي» for 30 days from creation — same window as the automatic cleanup. */
+export const ORDER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const withinRetention = (o: Order) => Date.now() - o.createdAt < ORDER_RETENTION_MS;
 
 function mapRemoteStatus(s: string): OrderStatus {
@@ -93,7 +93,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     setHydrated(true);
   }, []);
 
-  // Restore the signed-in customer's orders (last 10 days) from the server, so
+  // Restore the signed-in customer's orders (last 30 days) from the server, so
   // they survive app restarts, sign-out/in and reinstall.
   useEffect(() => {
     if (!hydrated) return;
