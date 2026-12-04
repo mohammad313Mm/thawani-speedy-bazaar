@@ -2,6 +2,8 @@
 // account. Uses the Web Crypto API so it runs on the Cloudflare Workers
 // runtime that TanStack Start uses in production.
 
+import { PUSH_CHANNEL_ID } from "./push-channel";
+
 type ServiceAccount = {
   project_id: string;
   client_email: string;
@@ -93,13 +95,9 @@ export type FcmMessage = {
   tag?: string;
 };
 
-async function sendOne(
-  sa: ServiceAccount,
-  accessToken: string,
-  token: string,
-  msg: FcmMessage,
-): Promise<{ token: string; ok: boolean; status: number; error?: string }> {
-  const payload = {
+/** The exact message body sent to FCM for one device. */
+export function buildFcmPayload(token: string, msg: FcmMessage) {
+  return {
     message: {
       token,
       notification: { title: msg.title, body: msg.body },
@@ -107,11 +105,11 @@ async function sendOne(
       android: {
         priority: "HIGH",
         notification: {
-          // Ringtone shipped in android res/raw/order_ring.ogg (~60s).
-          sound: "order_ring",
+          // Phone's own notification tone — present on every device, unlike a
+          // sound file that must exist inside the installed APK.
+          default_sound: true,
           default_vibrate_timings: true,
-          // Must stay in sync with CHANNEL_ID in src/lib/push-notifications.ts.
-          channel_id: "orders_ring_v2",
+          channel_id: PUSH_CHANNEL_ID,
           notification_priority: "PRIORITY_MAX",
           visibility: "PUBLIC",
           tag: msg.tag,
@@ -119,6 +117,15 @@ async function sendOne(
       },
     },
   };
+}
+
+async function sendOne(
+  sa: ServiceAccount,
+  accessToken: string,
+  token: string,
+  msg: FcmMessage,
+): Promise<{ token: string; ok: boolean; status: number; error?: string }> {
+  const payload = buildFcmPayload(token, msg);
 
   const resp = await fetch(
     `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,

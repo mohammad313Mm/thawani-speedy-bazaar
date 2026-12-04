@@ -8,15 +8,10 @@
 // native runtime), everything becomes a no-op.
 
 import type { AppRole } from "./auth";
+import { LEGACY_PUSH_CHANNEL_IDS, PUSH_CHANNEL_ID } from "./push-channel";
 
-// Must stay in sync with `channel_id` in src/lib/fcm.server.ts.
-// Android freezes a channel's sound/importance at creation time, so a channel
-// that was created silent can never be fixed in place — the only supported way
-// is to create a new id. v2 carries the 60s ringtone in res/raw/order_ring.ogg.
-const CHANNEL_ID = "orders_ring_v2";
-const LEGACY_CHANNEL_IDS = ["orders_high_priority"];
-/** File name (no extension) of the ringtone shipped in android res/raw. */
-const CHANNEL_SOUND = "order_ring";
+const CHANNEL_ID = PUSH_CHANNEL_ID;
+const LEGACY_CHANNEL_IDS = LEGACY_PUSH_CHANNEL_IDS;
 
 const DRIVER_ROUTE = "/driver/dashboard";
 const MERCHANT_ROUTE = "/merchant/dashboard";
@@ -139,11 +134,11 @@ async function ensureChannel(
       visibility: 1, // VISIBILITY_PUBLIC — visible on the lock screen
       vibration: true,
       lights: true,
-      // 60s ringtone; Android plays it until the user taps or dismisses.
-      sound: CHANNEL_SOUND,
+      // No `sound`: the channel then uses the phone's default notification
+      // tone, which exists on every device (see push-channel.ts).
     });
-    // Remove the old (silent) orders channel so the user isn't left with two
-    // entries in system settings. Failing here is harmless.
+    // Remove the old (silent) orders channels so the user isn't left with
+    // several entries in system settings. Failing here is harmless.
     for (const id of LEGACY_CHANNEL_IDS) {
       try {
         await PushNotifications.deleteChannel({ id });

@@ -17,3 +17,4 @@
 - Keep the store owner's order labels and allowed status transitions in `src/lib/merchant-order-status.ts`, backed by the `customer_orders_guard_status_regression` trigger; a stale incoming-order card must never pull an approved order out of the active lists.
 - Keep order and join-application cutoffs separate inside the existing daily cleanup function; order-retention changes must not alter unrelated application retention or the cleanup schedule.
 - Keep the customer «طلباتي» window (`ORDER_RETENTION_MS` in `src/lib/orders.tsx`) equal to the order cutoff in the daily cleanup function; a shorter client window hides orders the database still keeps.
+- Keep the Android push channel id in `src/lib/push-channel.ts`, shared by the client and the FCM sender, with the phone's default tone; a custom channel sound is silent on any installed APK that lacks the file, and a silent channel can only be replaced by a new id.

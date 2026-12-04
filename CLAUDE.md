@@ -36,8 +36,8 @@ customers whose phone the admin authorized in `taxi_drivers`; resolve with the `
 ## Push notification invariants — do not regress these
 - `push-notifications.ts` owns everything. **Never add a second push initializer**; a duplicate that calls
   `removeAllListeners()` silently wipes these listeners and the token is never stored.
-- The Android channel `orders_high_priority` must be created client-side, or Android drops the message's
-  priority/sound onto a low-importance fallback channel.
+- The Android channel (`PUSH_CHANNEL_ID` in `src/lib/push-channel.ts`) must be created client-side, or Android
+  drops the message's priority/sound onto a low-importance fallback channel. It uses the phone's default tone.
 - `data.route` must match real router paths (`/driver/dashboard`, never `/driver.dashboard`).
 - Token is bound to user id + device role; sign-out calls `disablePushNotifications()` **before**
   `supabase.auth.signOut()` because removing the token needs a live session.
