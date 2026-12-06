@@ -77,6 +77,7 @@ export const placeTaxiRequest = createServerFn({ method: "POST" })
       const result = await sendFcmToTokens(list, {
         title: "طلب تكسي جديد",
         body: pushBody,
+        ring: true,
         tag: `taxi-${inserted.id}`,
         data: {
           order_id: inserted.id as string,

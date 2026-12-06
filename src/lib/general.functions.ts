@@ -206,6 +206,7 @@ export const placeGeneralOrder = createServerFn({ method: "POST" })
           `الطلب: ${orderNum}`,
           data.details.slice(0, 200),
         ].join("\n"),
+        ring: true,
         tag: `order-${inserted.id}`,
         data: {
           order_id: inserted.id,
@@ -251,6 +252,7 @@ export const placeGeneralOrder = createServerFn({ method: "POST" })
           const result = await sendFcmToTokens(list, {
             title: "طلب جديد",
             body: "لديك طلب جديد. يرجى المراجعة والقبول أو الرفض.",
+            ring: true,
             tag: `order-${inserted.id}`,
             data: {
               order_id: inserted.id,

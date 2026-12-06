@@ -40,6 +40,7 @@ export async function notifyAdminsNewFreelanceOrder(
   const result = await sendFcmToTokens(list, {
     title: "طلب جديد",
     body: [`العنوان: ${o.address}`, `الإجمالي: 2000 د.ع`, "مندوب حر"].join("\n"),
+    ring: true,
     tag: `order-${o.id}`,
     data: { order_id: o.id, order_num: orderNum, route: "/admin", kind: "store_order" },
   });
@@ -71,6 +72,7 @@ export async function notifyDriversFreelanceOrder(db: Admin, o: FreelanceOrder) 
       `العنوان: ${o.address}`,
       `الإجمالي: ${o.total.toLocaleString("ar-IQ")} د.ع`,
     ].join("\n"),
+    ring: true,
     tag: `order-${o.id}`,
     data: {
       order_id: o.id,
