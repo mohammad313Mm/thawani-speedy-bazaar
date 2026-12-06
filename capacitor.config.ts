@@ -14,6 +14,9 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    // Tells the site this APK ships res/raw/order_ring (the one-minute
+    // ringtone); must stay equal to RING_APK_UA_MARKER in src/lib/push-channel.ts.
+    appendUserAgent: " ThawaniRing/1",
   },
   plugins: {
     PushNotifications: {

@@ -157,6 +157,7 @@ export const placeOrder = createServerFn({ method: "POST" })
           const result = await sendFcmToTokens(list, {
             title: "طلب جديد",
             body: "لديك طلب جديد. يرجى المراجعة والقبول أو الرفض.",
+            ring: true,
             tag: `order-${inserted.id}`,
             data: {
               order_id: inserted.id,
@@ -228,6 +229,7 @@ export const placeOrder = createServerFn({ method: "POST" })
             `العنوان: ${address}`,
             `الإجمالي: ${totalFmt}`,
           ].join("\n"),
+          ring: true,
           tag: `order-${inserted.id}`,
           data: {
             order_id: inserted.id,
@@ -254,6 +256,7 @@ export const placeOrder = createServerFn({ method: "POST" })
         const adminResult = await sendFcmToTokens(adminList, {
           title: "طلب جديد",
           body: [`العنوان: ${address}`, `الإجمالي: ${totalFmt}`].join("\n"),
+          ring: true,
           tag: `order-${inserted.id}`,
           data: {
             order_id: inserted.id,

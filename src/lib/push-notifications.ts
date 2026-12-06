@@ -8,7 +8,14 @@
 // native runtime), everything becomes a no-op.
 
 import type { AppRole } from "./auth";
-import { LEGACY_PUSH_CHANNEL_IDS, PUSH_CHANNEL_ID } from "./push-channel";
+import {
+  LEGACY_PUSH_CHANNEL_IDS,
+  PUSH_CHANNEL_ID,
+  PUSH_RING_CHANNEL_ID,
+  PUSH_RING_SOUND,
+  RING_APK_UA_MARKER,
+  RING_PLATFORM,
+} from "./push-channel";
 
 const CHANNEL_ID = PUSH_CHANNEL_ID;
 const LEGACY_CHANNEL_IDS = LEGACY_PUSH_CHANNEL_IDS;
@@ -26,6 +33,8 @@ export type DeviceRole = "merchant" | "driver" | "taxi" | "admin" | "customer";
 
 let listenersBound = false;
 let channelReady = false;
+/** True once the one-minute ring channel exists on this device. */
+let ringChannelReady = false;
 /** User id we last completed registration for; null when signed out. */
 let registeredUserId: string | null = null;
 /** Role we last registered with; a change forces a re-register. */
@@ -106,10 +115,23 @@ function defaultRoute(): string {
   return MERCHANT_ROUTE;
 }
 
+/** Roles whose store-order pushes ring for a full minute. */
+function ringsLong(role: DeviceRole): boolean {
+  return role === "admin" || role === "merchant" || role === "driver";
+}
+
+/** Only an APK that ships the long ringtone announces it in its user agent. */
+function apkHasRingtone(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent.includes(RING_APK_UA_MARKER);
+}
+
 async function sendTokenToServer(token: string, role: DeviceRole) {
   try {
     const { registerDeviceToken } = await import("./device-tokens.functions");
-    await registerDeviceToken({ data: { token, platform: "android", role } });
+    // The server sends on the ring channel only to tokens stored this way, so
+    // claim it only when that channel really exists here.
+    const platform = ringChannelReady && ringsLong(role) ? RING_PLATFORM : "android";
+    await registerDeviceToken({ data: { token, platform, role } });
     lastStep = "حُفظ التوكن في الخادم";
     lastError = null;
   } catch (err) {
@@ -123,7 +145,26 @@ async function sendTokenToServer(token: string, role: DeviceRole) {
 // names actually exists, so create it before the first notification arrives.
 async function ensureChannel(
   PushNotifications: NonNullable<Awaited<ReturnType<typeof loadPlugin>>>,
+  role: DeviceRole,
 ) {
+  if (!ringChannelReady && ringsLong(role) && apkHasRingtone()) {
+    try {
+      await PushNotifications.createChannel({
+        id: PUSH_RING_CHANNEL_ID,
+        name: "رنين الطلبات",
+        description: "رنين متواصل لمدة دقيقة عند وصول طلب جديد",
+        importance: 5,
+        visibility: 1,
+        vibration: true,
+        lights: true,
+        sound: PUSH_RING_SOUND,
+      });
+      ringChannelReady = true;
+    } catch (err) {
+      // Non-fatal: this device simply keeps the default-tone channel.
+      console.error("[push] ring channel failed", err);
+    }
+  }
   if (channelReady) return;
   try {
     await PushNotifications.createChannel({
@@ -235,7 +276,7 @@ export async function initPushNotifications(
       return;
     }
 
-    await ensureChannel(PushNotifications);
+    await ensureChannel(PushNotifications, role);
     await bindListeners(PushNotifications);
 
     registeredUserId = userId;

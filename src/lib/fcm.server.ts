@@ -2,7 +2,12 @@
 // account. Uses the Web Crypto API so it runs on the Cloudflare Workers
 // runtime that TanStack Start uses in production.
 
-import { PUSH_CHANNEL_ID } from "./push-channel";
+import {
+  PUSH_CHANNEL_ID,
+  PUSH_RING_CHANNEL_ID,
+  PUSH_RING_SOUND,
+  RING_PLATFORM,
+} from "./push-channel";
 
 type ServiceAccount = {
   project_id: string;
@@ -93,10 +98,44 @@ export type FcmMessage = {
   body: string;
   data?: Record<string, string>;
   tag?: string;
+  /**
+   * Ring for a full minute on devices whose installed APK ships the long
+   * ringtone. Other devices get the same message on the normal channel.
+   */
+  ring?: boolean;
 };
 
+/**
+ * Tokens registered by an APK that ships the one-minute ringtone. Any failure
+ * yields an empty set, so the message falls back to the phone's default tone
+ * rather than risking a silent channel.
+ */
+async function ringCapableTokens(msg: FcmMessage): Promise<Set<string>> {
+  if (!msg.ring) return new Set();
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("device_tokens")
+      .select("token")
+      .eq("platform", RING_PLATFORM);
+    return new Set((data ?? []).map((r) => r.token as string));
+  } catch (e) {
+    console.error("[fcm] ring lookup failed", e);
+    return new Set();
+  }
+}
+
 /** The exact message body sent to FCM for one device. */
-export function buildFcmPayload(token: string, msg: FcmMessage) {
+export function buildFcmPayload(token: string, msg: FcmMessage, ringCapable = false) {
+  const longRing = msg.ring === true && ringCapable;
+  const sound = longRing
+    ? { sound: PUSH_RING_SOUND, channel_id: PUSH_RING_CHANNEL_ID }
+    : {
+        // Phone's own notification tone — present on every device, unlike a
+        // sound file that must exist inside the installed APK.
+        default_sound: true,
+        channel_id: PUSH_CHANNEL_ID,
+      };
   return {
     message: {
       token,
@@ -105,11 +144,8 @@ export function buildFcmPayload(token: string, msg: FcmMessage) {
       android: {
         priority: "HIGH",
         notification: {
-          // Phone's own notification tone — present on every device, unlike a
-          // sound file that must exist inside the installed APK.
-          default_sound: true,
+          ...sound,
           default_vibrate_timings: true,
-          channel_id: PUSH_CHANNEL_ID,
           notification_priority: "PRIORITY_MAX",
           visibility: "PUBLIC",
           tag: msg.tag,
@@ -124,8 +160,9 @@ async function sendOne(
   accessToken: string,
   token: string,
   msg: FcmMessage,
+  ringCapable = false,
 ): Promise<{ token: string; ok: boolean; status: number; error?: string }> {
-  const payload = buildFcmPayload(token, msg);
+  const payload = buildFcmPayload(token, msg, ringCapable);
 
   const resp = await fetch(
     `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
@@ -153,7 +190,8 @@ export async function sendFcmDetailed(
   if (tokens.length === 0) return [];
   const sa = loadServiceAccount();
   const accessToken = await getAccessToken(sa);
-  return Promise.all(tokens.map((t) => sendOne(sa, accessToken, t, msg)));
+  const ring = await ringCapableTokens(msg);
+  return Promise.all(tokens.map((t) => sendOne(sa, accessToken, t, msg, ring.has(t))));
 }
 
 export async function sendFcmToTokens(
@@ -163,7 +201,10 @@ export async function sendFcmToTokens(
   if (tokens.length === 0) return { sent: 0, failed: 0, invalidTokens: [] };
   const sa = loadServiceAccount();
   const accessToken = await getAccessToken(sa);
-  const results = await Promise.all(tokens.map((t) => sendOne(sa, accessToken, t, msg)));
+  const ring = await ringCapableTokens(msg);
+  const results = await Promise.all(
+    tokens.map((t) => sendOne(sa, accessToken, t, msg, ring.has(t))),
+  );
   const invalidTokens: string[] = [];
   let sent = 0;
   let failed = 0;

@@ -18,3 +18,4 @@
 - Keep order and join-application cutoffs separate inside the existing daily cleanup function; order-retention changes must not alter unrelated application retention or the cleanup schedule.
 - Keep the customer «طلباتي» window (`ORDER_RETENTION_MS` in `src/lib/orders.tsx`) equal to the order cutoff in the daily cleanup function; a shorter client window hides orders the database still keeps.
 - Keep the Android push channel id in `src/lib/push-channel.ts`, shared by the client and the FCM sender, with the phone's default tone; a custom channel sound is silent on any installed APK that lacks the file, and a silent channel can only be replaced by a new id.
+- Send the one-minute ring only via `ring: true` on an FCM message; the sender switches to the ring channel solely for tokens stored with the ring platform value, which the client sets only when the APK's user-agent marker proves the ringtone file is bundled, so an older install never lands on a silent channel.

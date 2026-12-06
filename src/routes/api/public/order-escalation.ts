@@ -146,6 +146,7 @@ export const Route = createFileRoute("/api/public/order-escalation")({
               const result = await sendFcmToTokens(list, {
                 title: "طلب يحتاج إلى متابعة",
                 body: bodyLines,
+                ring: true,
                 tag: `escalation-${order.id}`,
                 data: {
                   order_id: order.id,

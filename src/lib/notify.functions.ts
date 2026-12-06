@@ -66,6 +66,7 @@ export const notifyDriversForOrder = createServerFn({ method: "POST" })
     const result = await sendFcmToTokens(list, {
       title: "طلب توصيل جديد",
       body: bodyLines,
+      ring: true,
       tag: `order-${data.order_id}`,
       data: {
         order_id: data.order_id,

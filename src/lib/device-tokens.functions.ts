@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { RING_PLATFORM } from "./push-channel";
 
 const registerSchema = z.object({
   token: z.string().min(10).max(500),
-  platform: z.enum(["android", "ios", "web"]).default("android"),
+  platform: z.enum(["android", "ios", "web", RING_PLATFORM]).default("android"),
   role: z.enum(["merchant", "driver", "customer", "admin", "taxi"]),
 });
 
