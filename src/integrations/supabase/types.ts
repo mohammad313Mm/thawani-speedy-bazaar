@@ -26,6 +26,7 @@ export type Database = {
           ref_table: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           body?: string | null
@@ -75,6 +76,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           category?: string | null
@@ -138,6 +140,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           created_at?: string
@@ -184,6 +187,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           body: string
@@ -231,7 +235,7 @@ export type Database = {
           driver_location_updated_at: string | null
           escalation_due_at: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           local_order_id: string | null
           notes: string | null
           notified_at: string | null
@@ -244,6 +248,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           address: string
@@ -262,7 +267,7 @@ export type Database = {
           driver_location_updated_at?: string | null
           escalation_due_at?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           local_order_id?: string | null
           notes?: string | null
           notified_at?: string | null
@@ -293,7 +298,7 @@ export type Database = {
           driver_location_updated_at?: string | null
           escalation_due_at?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           local_order_id?: string | null
           notes?: string | null
           notified_at?: string | null
@@ -325,7 +330,7 @@ export type Database = {
       }
       delivery_areas: {
         Row: {
-          boundary_points: Json
+          boundary_points: NonNullable<Json>
           city: string | null
           created_at: string
           fee_iqd: number
@@ -336,8 +341,9 @@ export type Database = {
           name_en: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          boundary_points?: Json
+          boundary_points?: NonNullable<Json>
           city?: string | null
           created_at?: string
           fee_iqd?: number
@@ -349,7 +355,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          boundary_points?: Json
+          boundary_points?: NonNullable<Json>
           city?: string | null
           created_at?: string
           fee_iqd?: number
@@ -372,6 +378,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -407,6 +414,7 @@ export type Database = {
           user_id: string
           vehicle_type: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           applicant_note?: string | null
@@ -451,6 +459,7 @@ export type Database = {
           created_at: string
           driver_id: string
         }
+        ComputedFields: never
         Insert: {
           area_id: string
           created_at?: string
@@ -477,6 +486,7 @@ export type Database = {
           created_at: string
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           area_id: string
           created_at?: string
@@ -510,6 +520,7 @@ export type Database = {
           name: string
           secret: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -538,6 +549,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           applicant_note?: string | null
@@ -601,6 +613,7 @@ export type Database = {
           store_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -652,6 +665,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           created_at?: string
@@ -707,6 +721,7 @@ export type Database = {
           updated_at: string
           working_hours: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           area_id?: string | null
@@ -774,6 +789,7 @@ export type Database = {
           sender: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -804,6 +820,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -838,6 +855,7 @@ export type Database = {
           phone: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           created_at?: string
@@ -887,6 +905,7 @@ export type Database = {
           updated_at: string
           vehicle_type: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           address: string
@@ -944,6 +963,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -964,8 +984,8 @@ export type Database = {
     }
     Functions: {
       area_for_point: { Args: { _lat: number; _lng: number }; Returns: string }
-      cleanup_old_records: { Args: never; Returns: Json }
-      current_area_id: { Args: never; Returns: string }
+      cleanup_old_records: { Args: Record<PropertyKey, never>; Returns: Json }
+      current_area_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_finished_customer_order: {
         Args: { _order_id: string }
         Returns: string
@@ -978,7 +998,10 @@ export type Database = {
         Returns: boolean
       }
       is_taxi_driver: { Args: { _user_id: string }; Returns: boolean }
-      ping_order_escalation: { Args: never; Returns: undefined }
+      ping_order_escalation: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       account_status: "active" | "suspended"

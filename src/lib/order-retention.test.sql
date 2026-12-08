@@ -23,8 +23,11 @@ BEGIN
       (interval '30 days', 'delivered', false),
       (interval '30 days', 'rejected', false),
       (interval '31 days', 'delivered', false),
-      (interval '31 days', 'pending', true),
-      (interval '31 days', 'accepted', true)
+      (interval '31 days', 'pending', false),
+      (interval '31 days', 'accepted', false),
+      (interval '31 days', 'driver_assigned', false),
+      (interval '20 days', 'pending', true),
+      (interval '29 days 23 hours 59 minutes 59 seconds', 'driver_assigned', true)
     ) AS cases(age, status, keep) LOOP
       INSERT INTO public.customer_orders (store_id, customer_phone, address, status, created_at, updated_at)
       VALUES (store, 'retention-test', 'isolated retention test', fixture.status, now() - fixture.age, now())
@@ -46,11 +49,11 @@ BEGIN
     PERFORM public.cleanup_old_records();
     IF (SELECT count(*) FROM public.customer_orders WHERE id = ANY(kept_orders)) <> 7
        OR (SELECT count(*) FROM public.taxi_requests WHERE id = ANY(kept_taxis)) <> 7 THEN
-      RAISE EXCEPTION 'Orders younger than 30 full days or active orders were deleted';
+      RAISE EXCEPTION 'Orders younger than 30 full days were deleted';
     END IF;
     IF EXISTS (SELECT 1 FROM public.customer_orders WHERE id = ANY(deleted_orders))
        OR EXISTS (SELECT 1 FROM public.taxi_requests WHERE id = ANY(deleted_taxis)) THEN
-      RAISE EXCEPTION 'Finished orders at/after 30 days survived despite recent updated_at';
+      RAISE EXCEPTION 'Orders at/after 30 days survived (any status, recent updated_at)';
     END IF;
     IF (SELECT count(*) FROM public.admin_notifications WHERE ref_id = ANY(kept_orders)) <> 7
        OR EXISTS (SELECT 1 FROM public.admin_notifications WHERE ref_id = ANY(deleted_orders)) THEN
