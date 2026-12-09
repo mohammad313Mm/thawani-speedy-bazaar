@@ -352,7 +352,7 @@ function DriverDashboardPage() {
           {history.length === 0 ? (
             <EmptyState text="لا يوجد سجل بعد." />
           ) : (
-            history.slice(0, 20).map((o) => (
+            history.map((o) => (
               <OrderCard
                 key={o.id}
                 order={o}
