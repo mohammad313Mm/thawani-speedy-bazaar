@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/fetch-all";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Car, Check, Loader2, MapPin, Phone, X, CheckCheck } from "lucide-react";
@@ -45,11 +46,14 @@ function TaxiOrdersPage() {
   }, [user, isTaxiDriver, loading, checking, navigate]);
 
   const load = useCallback(async () => {
-    const { data } = await supabase
-      .from("taxi_requests")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
+    const data = await fetchAllPages((from, to) =>
+      supabase
+        .from("taxi_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch(() => null);
     setRows((data ?? []) as unknown as TaxiRequestRow[]);
     setFetching(false);
   }, []);

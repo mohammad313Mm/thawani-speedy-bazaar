@@ -16,6 +16,10 @@ BEGIN
   BEGIN
     FOR fixture IN SELECT * FROM (VALUES
       (interval '10 days', 'delivered', true),
+      (interval '27 days', 'delivered', true),
+      (interval '27 days', 'pending', true),
+      (interval '29 days', 'driver_assigned', true),
+      (interval '29 days 23 hours', 'delivered', true),
       (interval '20 days', 'delivered', true),
       (interval '20 days', 'rejected', true),
       (interval '29 days 23 hours 59 minutes 59 seconds', 'delivered', true),
@@ -50,15 +54,15 @@ BEGIN
     VALUES ('retention_test', 'orphan notice', 'customer_orders', gen_random_uuid());
 
     PERFORM public.cleanup_old_records();
-    IF (SELECT count(*) FROM public.customer_orders WHERE id = ANY(kept_orders)) <> 7
-       OR (SELECT count(*) FROM public.taxi_requests WHERE id = ANY(kept_taxis)) <> 7 THEN
+    IF (SELECT count(*) FROM public.customer_orders WHERE id = ANY(kept_orders)) <> 11
+       OR (SELECT count(*) FROM public.taxi_requests WHERE id = ANY(kept_taxis)) <> 11 THEN
       RAISE EXCEPTION 'Orders younger than 30 full days were deleted';
     END IF;
     IF EXISTS (SELECT 1 FROM public.customer_orders WHERE id = ANY(deleted_orders))
        OR EXISTS (SELECT 1 FROM public.taxi_requests WHERE id = ANY(deleted_taxis)) THEN
       RAISE EXCEPTION 'Orders at/after 30 days survived (any status, recent updated_at)';
     END IF;
-    IF (SELECT count(*) FROM public.admin_notifications WHERE ref_id = ANY(kept_orders)) <> 7
+    IF (SELECT count(*) FROM public.admin_notifications WHERE ref_id = ANY(kept_orders)) <> 11
        OR EXISTS (SELECT 1 FROM public.admin_notifications WHERE ref_id = ANY(deleted_orders)) THEN
       RAISE EXCEPTION 'Linked notice cleanup no longer matches order retention';
     END IF;

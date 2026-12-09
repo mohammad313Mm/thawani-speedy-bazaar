@@ -1,3 +1,4 @@
+import { fetchAllPages } from "./fetch-all";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -314,16 +315,21 @@ export const adminListTaxi = createServerFn({ method: "POST" })
       .from("taxi_drivers")
       .select("user_id, phone, full_name, is_active, created_at")
       .order("created_at", { ascending: false });
-    let requestsQuery = supabaseAdmin
-      .from("taxi_requests")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (data.area_id) {
-      driversQuery = driversQuery.eq("area_id", data.area_id);
-      requestsQuery = requestsQuery.eq("area_id", data.area_id);
-    }
-    const [drivers, requests] = await Promise.all([driversQuery, requestsQuery]);
+    if (data.area_id) driversQuery = driversQuery.eq("area_id", data.area_id);
+    // Every request the database still keeps; a row cap hides older ones.
+    const [drivers, requestList] = await Promise.all([
+      driversQuery,
+      fetchAllPages((from, to) => {
+        let q = supabaseAdmin
+          .from("taxi_requests")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to);
+        if (data.area_id) q = q.eq("area_id", data.area_id);
+        return q;
+      }),
+    ]);
     const driverRows = (drivers.data ?? []) as Array<{
       user_id: string | null;
       phone: string;
@@ -332,7 +338,7 @@ export const adminListTaxi = createServerFn({ method: "POST" })
       created_at: string;
     }>;
     const byId = new Map(driverRows.map((d) => [d.user_id, d]));
-    const requestRows = ((requests.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    const requestRows = (requestList as Array<Record<string, unknown>>).map((r) => ({
       ...r,
       driver_phone: r["driver_id"] ? byId.get(r["driver_id"] as string)?.phone ?? null : null,
     }));

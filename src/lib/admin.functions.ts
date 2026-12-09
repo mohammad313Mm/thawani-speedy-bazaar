@@ -1,3 +1,4 @@
+import { fetchAllPages } from "./fetch-all";
 import { createServerFn } from "@tanstack/react-start";
 import { validateOffer } from "./offers";
 import { z } from "zod";
@@ -298,14 +299,17 @@ export const adminListOrders = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdminCaller(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin
-      .from("customer_orders")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (data.area_id) query = query.eq("area_id", data.area_id);
-    const { data: orders, error } = await query;
-    if (error) throw new Error(error.message);
+    // Every order the database still keeps; a row cap hides older ones.
+    const orders = await fetchAllPages((from, to) => {
+      let query = supabaseAdmin
+        .from("customer_orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (data.area_id) query = query.eq("area_id", data.area_id);
+      return query;
+    });
     const storeIds = Array.from(new Set((orders ?? []).map((o) => o.store_id)));
     let storeMap: Record<string, { id: string; name: string }> = {};
     if (storeIds.length) {

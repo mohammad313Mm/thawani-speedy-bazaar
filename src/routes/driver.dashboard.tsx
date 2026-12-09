@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/fetch-all";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { ArrowRight, Bike, LogOut, Check, MapPin, Store, Clock, Phone } from "lucide-react";
@@ -83,12 +84,15 @@ function DriverDashboardPage() {
   const loadOrders = useCallback(async () => {
     if (!user) return;
     // Own assigned/finished orders
-    const { data: mine } = await supabase
-      .from("customer_orders")
-      .select("*")
-      .eq("driver_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const mine = await fetchAllPages((from, to) =>
+      supabase
+        .from("customer_orders")
+        .select("*")
+        .eq("driver_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch(() => null);
     // Available pool: approved by store or admin, not yet claimed
     const { data: pool } = await supabase
       .from("customer_orders")
