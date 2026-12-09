@@ -46,6 +46,9 @@ BEGIN
       END IF;
     END LOOP;
 
+    INSERT INTO public.admin_notifications (kind, title, ref_table, ref_id)
+    VALUES ('retention_test', 'orphan notice', 'customer_orders', gen_random_uuid());
+
     PERFORM public.cleanup_old_records();
     IF (SELECT count(*) FROM public.customer_orders WHERE id = ANY(kept_orders)) <> 7
        OR (SELECT count(*) FROM public.taxi_requests WHERE id = ANY(kept_taxis)) <> 7 THEN
@@ -58,6 +61,9 @@ BEGIN
     IF (SELECT count(*) FROM public.admin_notifications WHERE ref_id = ANY(kept_orders)) <> 7
        OR EXISTS (SELECT 1 FROM public.admin_notifications WHERE ref_id = ANY(deleted_orders)) THEN
       RAISE EXCEPTION 'Linked notice cleanup no longer matches order retention';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.admin_notifications WHERE kind = 'retention_test' AND title = 'orphan notice') THEN
+      RAISE EXCEPTION 'Notice of a non-existent order survived cleanup';
     END IF;
     -- Deliberate rollback of fixtures and ALL effects of calling the real cleanup.
     RAISE EXCEPTION USING ERRCODE = 'ZX001', MESSAGE = 'retention assertions passed; rollback';
