@@ -64,3 +64,46 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'P0099' THEN NULL;
   END;
 END $test$;
+
+-- Area audience: a notice sent from an area reaches only that area's customers.
+DO $test$
+DECLARE
+  area uuid; inside uuid; outside uuid; none uuid; notice uuid; n integer; expected integer;
+BEGIN
+  SELECT p.area_id INTO area FROM public.device_tokens d JOIN public.profiles p ON p.id = d.user_id
+    WHERE d.role = 'customer' AND p.area_id IS NOT NULL LIMIT 1;
+  SELECT p.id INTO inside FROM public.profiles p WHERE p.area_id = area AND NOT public.has_role(p.id, 'admin') LIMIT 1;
+  SELECT p.id INTO outside FROM public.profiles p WHERE p.area_id <> area AND NOT public.has_role(p.id, 'admin') LIMIT 1;
+  SELECT p.id INTO none FROM public.profiles p WHERE p.area_id IS NULL AND NOT public.has_role(p.id, 'admin') LIMIT 1;
+  ASSERT inside IS NOT NULL AND outside IS NOT NULL AND none IS NOT NULL, 'fixtures';
+  BEGIN
+    INSERT INTO public.broadcast_notifications (title, body, area_id) VALUES ('t', 'area', area) RETURNING id INTO notice;
+    SELECT count(*) INTO expected FROM public.device_tokens d JOIN public.profiles p ON p.id = d.user_id
+      WHERE d.role = 'customer' AND p.area_id = area;
+    SET LOCAL ROLE service_role;
+    PERFORM public.queue_broadcast_deliveries(notice);
+    RESET ROLE;
+    SELECT count(*) INTO n FROM public.broadcast_deliveries x JOIN public.profiles p ON p.id = x.user_id
+      WHERE x.broadcast_id = notice AND p.area_id = area;
+    ASSERT n = expected AND n > 0, 'area phones';
+    SELECT count(*) INTO n FROM public.broadcast_deliveries WHERE broadcast_id = notice;
+    ASSERT n = expected, 'phone outside the area queued';
+
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', inside, 'role', 'authenticated')::text, true);
+    SELECT count(*) INTO n FROM public.broadcast_notifications WHERE id = notice;
+    ASSERT n = 1 AND public.unread_broadcast_count() >= 1, 'area customer sees it';
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', outside, 'role', 'authenticated')::text, true);
+    SELECT count(*) INTO n FROM public.broadcast_notifications WHERE id = notice;
+    ASSERT n = 0, 'other area sees it';
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', none, 'role', 'authenticated')::text, true);
+    SELECT count(*) INTO n FROM public.broadcast_notifications WHERE id = notice;
+    ASSERT n = 0, 'customer without area sees it';
+    SET LOCAL ROLE anon;
+    SELECT count(*) INTO n FROM public.broadcast_notifications WHERE id = notice;
+    ASSERT n = 0, 'guest sees it';
+    RESET ROLE;
+    RAISE EXCEPTION 'rollback fixtures' USING ERRCODE = 'P0099';
+  EXCEPTION WHEN SQLSTATE 'P0099' THEN NULL;
+  END;
+END $test$;

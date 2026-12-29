@@ -78,6 +78,13 @@
       "when": 1798558482928,
       "tag": "0010_broadcast_tables_least_privilege",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798558681018,
+      "tag": "0011_broadcast_area_audience",
+      "breakpoints": true
     }
   ]
 }

@@ -25,4 +25,4 @@
 - [x] Owner broadcasts: external push to customer phones, existing bell page and per-account unread counter, notification permission asked from customers, per-device send log. Verified counter 3→2→0→1, account isolation, live update and tap routing; a test push was accepted by Firebase for the owner's 2 phones only.
 - [ ] Confirm on a real phone (open, background, closed, sound, tap); waits on publishing and the owner.
 - [ ] iPhone push (80 customer, 9 merchant, 1 driver phones hold raw Apple tokens): no iPhone app exists in the Firebase project; waits on the owner's iPhone project and Apple push key.
-- [ ] Audience: built as all customers; waits on the owner's answer (all or selected area only).
+- [x] Audience: customers of the selected area only (phone, bell and counter), by the owner's answer.
