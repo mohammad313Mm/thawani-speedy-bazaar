@@ -249,12 +249,13 @@ function PushBootstrap() {
       if (!hasWorkRole) {
         // Roles and the taxi check land a tick after the user; skipping here
         // (instead of resetting) avoids unregistering during that gap.
-        // Plain customers register too (silently, no prompt) so support
-        // replies can reach them.
+        // Plain customers register too, so support replies and owner
+        // broadcasts can reach them.
         if (checking) return;
       }
       await mod.initPushNotifications(user.id, roles, isTaxiDriver, (path) => {
-        router.navigate({ to: path });
+        // Not navigate({ to }): a pushed path may carry a query string.
+        router.history.push(path);
       });
     })();
     return () => {

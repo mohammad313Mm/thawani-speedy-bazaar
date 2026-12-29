@@ -8,6 +8,7 @@
 // native runtime), everything becomes a no-op.
 
 import type { AppRole } from "./auth";
+import { locationPromptSettled } from "./native-prompts";
 import {
   LEGACY_PUSH_CHANNEL_IDS,
   PUSH_CHANNEL_ID,
@@ -42,6 +43,8 @@ let registeredRole: DeviceRole | null = null;
 /** Last FCM token seen, so we can re-send or unregister it. */
 let lastToken: string | null = null;
 let currentUserRole: DeviceRole | null = null;
+/** Customers get the system prompt at most once per app start. */
+let customerPrompted = false;
 let navigateFn: ((path: string) => void) | null = null;
 
 // Registration failures used to go only to console.error, which is invisible on
@@ -103,7 +106,7 @@ function pickRole(roles: AppRole[], isTaxiDriver: boolean): DeviceRole | null {
   if (isTaxiDriver) return "taxi";
   // Owner/admin devices get the new-order push sent to role "admin".
   if (roles.includes("admin")) return "admin";
-  // Everyone else is a customer: their device only gets support-chat replies.
+  // Everyone else is a customer: support-chat replies and owner broadcasts.
   return "customer";
 }
 
@@ -236,7 +239,7 @@ export async function initPushNotifications(
   isTaxiDriver: boolean,
   navigate: (path: string) => void,
 ) {
-  const role = pickRole(roles, isTaxiDriver);
+  let role = pickRole(roles, isTaxiDriver);
   if (!role) {
     lastStep = "لا يوجد دور عامل (تاجر/سائق/تكسي)";
     return;
@@ -261,11 +264,26 @@ export async function initPushNotifications(
       return;
     }
     let status = perm.receive;
-    // Customers are never prompted at app start — the support page asks when
-    // they open it (requestPushPermission), then lands back here as granted.
+    // A customer who never answered is asked once, after the location prompt.
+    // One who refused is not nagged at start: the bell and support pages ask
+    // again when opened. Empty roles mean they are still loading — a merchant
+    // must not be registered as a customer in that gap.
     if (status !== "granted" && role === "customer") {
-      lastStep = "زبون: الإذن يُطلب من صفحة الدعم";
-      return;
+      if (status !== "prompt" || roles.length === 0 || customerPrompted) {
+        lastStep = `زبون: الإذن غير ممنوح (${status})`;
+        return;
+      }
+      customerPrompted = true;
+      await locationPromptSettled();
+      if (currentUserRole !== "customer") return;
+      status = (await PushNotifications.requestPermissions()).receive;
+      // The role may have been resolved while the dialog was open.
+      if (!currentUserRole) return;
+      role = currentUserRole;
+      if (status !== "granted") {
+        lastStep = `الإذن غير ممنوح (${status})`;
+        return;
+      }
     }
     if (status !== "granted") {
       const req = await PushNotifications.requestPermissions();

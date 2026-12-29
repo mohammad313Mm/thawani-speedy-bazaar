@@ -1,0 +1,2 @@
+ALTER POLICY "Users see their own broadcast reads" ON public.broadcast_reads USING ((select auth.uid()) = user_id);
+ALTER POLICY "Users record their own broadcast reads" ON public.broadcast_reads WITH CHECK ((select auth.uid()) = user_id);

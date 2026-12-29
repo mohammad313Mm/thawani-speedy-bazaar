@@ -57,6 +57,27 @@
       "when": 1796839333353,
       "tag": "0007_cleanup_orphan_order_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798558242280,
+      "tag": "0008_owner_broadcast_push_and_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798558274639,
+      "tag": "0009_broadcast_reads_policy_performance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798558482928,
+      "tag": "0010_broadcast_tables_least_privilege",
+      "breakpoints": true
     }
   ]
 }

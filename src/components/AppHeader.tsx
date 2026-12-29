@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, MapPin, User } from "lucide-react";
 import { useRef } from "react";
+import { useUnreadBroadcasts } from "../lib/broadcasts";
 import thawaniLogo from "@/assets/thawani-logo.png.asset.json";
 
 interface HeaderProps {
@@ -13,6 +14,7 @@ const HIDDEN_TAP_WINDOW_MS = 5000;
 
 export function AppHeader({ location, onLocationClick }: HeaderProps) {
   const navigate = useNavigate();
+  const unread = useUnreadBroadcasts();
   const tapCountRef = useRef(0);
   const firstTapAtRef = useRef(0);
 
@@ -62,10 +64,18 @@ export function AppHeader({ location, onLocationClick }: HeaderProps) {
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <Link
             to="/notifications"
+            aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروءة` : "الإشعارات"}
             className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-muted/80 sm:h-10 sm:w-10"
           >
             <Bell className="h-5 w-5" strokeWidth={2.2} />
-            <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" />
+            {unread > 0 && (
+              <span
+                data-testid="bell-count"
+                className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-black leading-none text-primary-foreground"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
           </Link>
           <Link
             to="/profile"

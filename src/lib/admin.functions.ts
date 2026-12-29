@@ -384,6 +384,9 @@ export const adminSendBroadcast = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
+        // Chosen by the form, so pressing send again after a dropped
+        // connection resumes the same broadcast instead of creating a second.
+        id: z.string().uuid(),
         title: z.string().trim().max(120).optional(),
         body: z.string().trim().min(1).max(1000),
         area_id: z.string().uuid().nullable().optional(),
@@ -393,13 +396,32 @@ export const adminSendBroadcast = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdminCaller(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("broadcast_notifications").insert({
-      title: data.title && data.title.length > 0 ? data.title : "إشعار",
-      body: data.body,
-      area_id: data.area_id ?? null,
-    });
+    const { error } = await supabaseAdmin.from("broadcast_notifications").upsert(
+      {
+        id: data.id,
+        title: data.title && data.title.length > 0 ? data.title : "إشعار",
+        body: data.body,
+        area_id: data.area_id ?? null,
+      },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
     if (error) throw new Error(error.message);
-    return { ok: true };
+    const { error: queueError } = await supabaseAdmin.rpc("queue_broadcast_deliveries", {
+      _broadcast_id: data.id,
+    });
+    if (queueError) throw new Error(queueError.message);
+    const { deliverBroadcast } = await import("./broadcast-push.server");
+    return deliverBroadcast(data.id);
+  });
+
+/** Next batch of phones for a broadcast whose audience exceeds one server call. */
+export const adminContinueBroadcast = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdminCaller(context);
+    const { deliverBroadcast } = await import("./broadcast-push.server");
+    return deliverBroadcast(data.id);
   });
 
 export const adminDeleteBroadcast = createServerFn({ method: "POST" })

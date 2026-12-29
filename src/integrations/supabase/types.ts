@@ -177,6 +177,42 @@ export type Database = {
           },
         ]
       }
+      broadcast_deliveries: {
+        Row: {
+          broadcast_id: string
+          device_id: string
+          error_code: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          broadcast_id: string
+          device_id: string
+          error_code?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          broadcast_id?: string
+          device_id?: string
+          error_code?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_deliveries_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       broadcast_notifications: {
         Row: {
           area_id: string | null
@@ -212,6 +248,40 @@ export type Database = {
             columns: ["area_id"]
             isOneToOne: false
             referencedRelation: "delivery_areas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      broadcast_reads: {
+        Row: {
+          broadcast_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          broadcast_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          broadcast_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_reads_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "broadcast_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -984,6 +1054,13 @@ export type Database = {
     }
     Functions: {
       area_for_point: { Args: { _lat: number; _lng: number }; Returns: string }
+      claim_broadcast_deliveries: {
+        Args: { _broadcast_id: string; _limit: number }
+        Returns: {
+          device_id: string
+          token: string
+        }[]
+      }
       cleanup_old_records: { Args: Record<PropertyKey, never>; Returns: Json }
       current_area_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_finished_customer_order: {
@@ -1001,6 +1078,14 @@ export type Database = {
       ping_order_escalation: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      queue_broadcast_deliveries: {
+        Args: { _broadcast_id: string }
+        Returns: undefined
+      }
+      unread_broadcast_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
     }
     Enums: {

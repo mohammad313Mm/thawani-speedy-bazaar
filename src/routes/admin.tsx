@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { OfferFields, OfferPrice } from "../components/OfferFields";
 import { validateOffer } from "../lib/offers";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import AreaPolygonEditor from "@/components/AreaPolygonEditor";
 import { parseBoundary, type BoundaryPoint } from "@/lib/areas";
 import {
@@ -48,6 +48,7 @@ import {
   adminUpdateOrderStatus,
   adminDeleteFinishedOrder,
   adminSendBroadcast,
+  adminContinueBroadcast,
   adminDeleteBroadcast,
   adminSaveAppCategory,
   adminDeleteAppCategory,
@@ -1180,6 +1181,8 @@ function BroadcastComposer({ areaId }: { areaId: string }) {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Same id while the text is unchanged, so a retry never sends a duplicate.
+  const draft = useRef<{ id: string; text: string } | null>(null);
   const [sent, setSent] = useState<
     { id: string; title: string; body: string; created_at: string }[]
   >([]);
@@ -1202,13 +1205,34 @@ function BroadcastComposer({ areaId }: { areaId: string }) {
     setSending(true);
     setMsg(null);
     try {
-      await adminSendBroadcast({
-        data: { title: title.trim() || undefined, body: body.trim(), area_id: areaId },
+      const text = JSON.stringify([areaId, title.trim(), body.trim()]);
+      if (draft.current?.text !== text) draft.current = { id: crypto.randomUUID(), text };
+      const { id } = draft.current;
+      let push = await adminSendBroadcast({
+        data: { id, title: title.trim() || undefined, body: body.trim(), area_id: areaId },
       });
-      setTitle("");
-      setBody("");
-      setMsg("تم إرسال الإشعار للمستخدمين");
+      let accepted = push.sent;
+      let failed = push.failed;
+      let iphones = push.reasons["IPHONE_NOT_LINKED"] ?? 0;
+      while (push.remaining > 0 && !push.unavailable) {
+        push = await adminContinueBroadcast({ data: { id } });
+        accepted += push.sent;
+        failed += push.failed;
+        iphones += push.reasons["IPHONE_NOT_LINKED"] ?? 0;
+      }
       loadSent();
+      if (push.unavailable) {
+        setMsg("ظهر الإشعار في الجرس، لكن تعذّر إرساله للهواتف. اضغط إرسال مرة أخرى للمحاولة.");
+      } else {
+        draft.current = null;
+        setTitle("");
+        setBody("");
+        setMsg(
+          `ظهر الإشعار في الجرس وأُرسل إلى ${accepted} هاتف` +
+            (failed > 0 ? `، وتعذّر إرساله إلى ${failed}` : "") +
+            (iphones > 0 ? ` (منها ${iphones} آيفون غير مربوط بالإشعارات)` : ""),
+        );
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "تعذر الإرسال");
     }

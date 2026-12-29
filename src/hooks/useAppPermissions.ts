@@ -1,9 +1,9 @@
 // Requests geolocation permission on app start. Push-notification permission
-// is owned by src/lib/push-notifications.ts and is requested only for the
-// merchant/driver roles that actually receive pushes.
+// is owned by src/lib/push-notifications.ts; customers are asked after this one.
 // Native (Capacitor) only — on the web every step is a safe no-op.
 
 import { useEffect } from "react";
+import { markLocationPromptSettled } from "../lib/native-prompts";
 
 function isNative(): boolean {
   const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
@@ -27,11 +27,14 @@ async function setupGeolocation(attempt = 1): Promise<void> {
         alert("عذراً، تطبيق ثواني يتطلب تفعيل الموقع الجغرافي (GPS) لعمل الخدمات بشكل صحيح.");
         return setupGeolocation(attempt + 1);
       }
+      markLocationPromptSettled();
       return;
     }
 
+    markLocationPromptSettled();
     await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000 });
   } catch (err) {
+    markLocationPromptSettled();
     console.error("[permissions] geolocation setup failed", err);
   }
 }

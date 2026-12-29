@@ -102,7 +102,7 @@ function SupportChat({ userId }: { userId: string }) {
   // registered. No-op in a browser or when permission is already granted.
   useEffect(() => {
     if (checking) return;
-    void requestPushPermission(userId, roles, isTaxiDriver, (path) => router.navigate({ to: path }));
+    void requestPushPermission(userId, roles, isTaxiDriver, (path) => router.history.push(path));
   }, [userId, roles, isTaxiDriver, checking, router]);
 
   const load = useCallback(async () => {

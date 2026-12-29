@@ -22,3 +22,7 @@
 - [x] Driver history now lists every finished order still stored (was newest 20), by the user's answer.
 - [x] "Orders of the 27th deleted" report: nothing under 30 days was deleted (3 store orders of 27 Nov still stored; one cleanup job, one condition, UTC-safe). Cause was the owner list showing only the newest 200 orders (243 stored), and the driver list only 50. Lists now load every stored row. Retention re-verified with rolled-back fixtures on a regular and a general store (27d, 29d, 29d23h kept; 30d, 31d deleted).
 - [ ] Owner to confirm on the phone that the 27 Nov orders are visible again; waits on publishing.
+- [x] Owner broadcasts: external push to customer phones, existing bell page and per-account unread counter, notification permission asked from customers, per-device send log. Verified counter 3→2→0→1, account isolation, live update and tap routing; a test push was accepted by Firebase for the owner's 2 phones only.
+- [ ] Confirm on a real phone (open, background, closed, sound, tap); waits on publishing and the owner.
+- [ ] iPhone push (80 customer, 9 merchant, 1 driver phones hold raw Apple tokens): no iPhone app exists in the Firebase project; waits on the owner's iPhone project and Apple push key.
+- [ ] Audience: built as all customers; waits on the owner's answer (all or selected area only).
